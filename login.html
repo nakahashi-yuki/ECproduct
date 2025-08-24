@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ログイン - EC商品画像生成システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-purple-50 min-h-screen flex items-center justify-center">
+    <div class="max-w-md w-full mx-4">
+        <!-- ロゴ・タイトル -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-full mb-4">
+                <i class="fas fa-palette text-2xl text-white"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">EC商品画像生成システム</h1>
+            <p class="text-gray-600">ログインして統一品質の画像生成を開始</p>
+        </div>
+
+        <!-- ログインフォーム -->
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <form id="loginForm" class="space-y-6">
+                <!-- ユーザー名/メールアドレス -->
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
+                        ユーザー名またはメールアドレス
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-user text-gray-400"></i>
+                        </div>
+                        <input type="text" id="username" name="username" required
+                               class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                               placeholder="username@example.com">
+                    </div>
+                </div>
+
+                <!-- パスワード -->
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                        パスワード
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-lock text-gray-400"></i>
+                        </div>
+                        <input type="password" id="password" name="password" required
+                               class="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                               placeholder="パスワード">
+                        <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-eye text-gray-400 hover:text-gray-600 cursor-pointer"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ログインボタン -->
+                <button type="submit" 
+                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                    <span id="loginBtnText">ログイン</span>
+                    <i id="loginSpinner" class="fas fa-spinner fa-spin ml-2 hidden"></i>
+                </button>
+            </form>
+
+            <!-- デモユーザー情報
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h3 class="text-sm font-medium text-blue-900 mb-2">
+                    <i class="fas fa-info-circle mr-2"></i>デモアカウント
+                </h3>
+                <div class="space-y-2 text-sm text-blue-800">
+                    <div class="flex justify-between">
+                        <span class="font-medium">管理者:</span>
+                        <code class="bg-blue-100 px-2 py-1 rounded">admin / admin123</code>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium">店舗マネージャー:</span>
+                        <code class="bg-blue-100 px-2 py-1 rounded">manager / manager123</code>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium">一般ユーザー:</span>
+                        <code class="bg-blue-100 px-2 py-1 rounded">user / user123</code>
+                    </div>
+                </div>
+            </div> -->
+        </div>
+
+        <!-- フッター -->
+        <div class="mt-6 text-center text-sm text-gray-600">
+            <p>&copy; 2024 EC商品画像生成システム. All rights reserved.</p>
+        </div>
+    </div>
+
+    <!-- 通知エリア -->
+    <div id="notifications" class="fixed top-4 right-4 space-y-2 z-50"></div>
+
+    <script src="js/auth.js"></script>
+</body>
+</html>

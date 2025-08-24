@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EC商品画像生成システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- ヘッダー -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-6xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-palette text-2xl text-indigo-600"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">EC商品画像生成システム</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- 店舗選択 -->
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-store text-gray-600"></i>
+                        <select id="storeSelector" class="px-3 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">店舗を選択...</option>
+                        </select>
+                    </div>
+                    
+                    <!-- ユーザー情報 -->
+                    <div class="flex items-center space-x-2 text-gray-600">
+                        <i class="fas fa-user"></i>
+                        <span id="currentUserName">ゲスト</span>
+                        <span class="text-xs px-2 py-1 bg-gray-100 rounded" id="userRole">guest</span>
+                    </div>
+                    
+                    <button id="historyBtn" class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-history"></i>
+                        <span>生成履歴</span>
+                    </button>
+                    <button id="legalGuideBtn" class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-gavel"></i>
+                        <span>法的ガイド</span>
+                    </button>
+                    <button id="adminBtn" class="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors hidden">
+                        <i class="fas fa-cog"></i>
+                        <span>管理画面</span>
+                    </button>
+                    
+                    <button id="logoutBtn" class="flex items-center space-x-2 px-4 py-2 text-red-600 hover:text-red-800 transition-colors">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>ログアウト</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <!-- 固定プロンプト設定セクション -->
+        <div class="bg-white rounded-lg shadow-sm border mb-8 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                    <i class="fas fa-anchor text-indigo-600 mr-3"></i>
+                    固定プロンプト設定（世界観・品質担保）
+                </h2>
+                <button id="editFixedPromptBtn" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                    <i class="fas fa-edit mr-2"></i>編集
+                </button>
+            </div>
+            <div class="bg-gray-50 p-4 rounded-lg">
+                <div id="fixedPromptDisplay" class="text-gray-700 whitespace-pre-wrap">現在固定プロンプトが設定されていません。編集ボタンから設定してください。</div>
+            </div>
+        </div>
+
+        <!-- 画像生成セクション -->
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- 入力フォーム -->
+            <div class="bg-white rounded-lg shadow-sm border p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-pencil-alt text-indigo-600 mr-3"></i>
+                    商品画像生成
+                </h2>
+                
+                <form id="imageGenerationForm" class="space-y-6">
+                    <!-- テーマ入力 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-tag mr-2"></i>商品テーマ
+                        </label>
+                        <input type="text" id="productTheme" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                               placeholder="例: 夏のリゾート風ドレス"
+                               required>
+                    </div>
+
+                    <!-- イメージ詳細 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-image mr-2"></i>イメージ詳細
+                            </label>
+                            <button type="button" id="creativityHelpBtn" class="text-xs text-indigo-600 hover:text-indigo-800 underline">
+                                創作性キーワードのヒント
+                            </button>
+                        </div>
+                        <textarea id="imageDetails" 
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 h-32 resize-none"
+                                  placeholder="具体的なイメージ、色合い、雰囲気、構図などを詳しく入力してください&#10;&#10;💡 創作性を示すキーワードの例：&#10;「オリジナルな」「独特な」「アーティスティックな」「こだわりの」「カスタムデザインの」など"
+                                  required></textarea>
+                    </div>
+
+                    <!-- カテゴリー選択 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-layer-group mr-2"></i>商品カテゴリー
+                        </label>
+                        <select id="productCategory" 
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="fashion">ファッション</option>
+                            <option value="accessories">アクセサリー</option>
+                            <option value="home">ホーム・インテリア</option>
+                            <option value="beauty">美容・コスメ</option>
+                            <option value="electronics">電子機器</option>
+                            <option value="lifestyle">ライフスタイル</option>
+                        </select>
+                    </div>
+
+                    <!-- 追加プロンプト -->
+                    <div class="border-t pt-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-plus-circle mr-2"></i>追加プロンプト（オプション）
+                            </label>
+                            <button type="button" id="addPromptBtn" class="text-sm bg-indigo-50 text-indigo-600 px-3 py-1 rounded-md hover:bg-indigo-100">
+                                <i class="fas fa-plus mr-1"></i>プロンプト追加
+                            </button>
+                        </div>
+                        <div id="additionalPrompts" class="space-y-3">
+                            <!-- 追加プロンプトが動的に挿入される -->
+                        </div>
+                        <div class="text-xs text-gray-500 mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            複数の詳細な要求を分けて指定することで、より精密な画像生成が可能です
+                        </div>
+                    </div>
+
+                    <!-- アスペクト比 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-expand-arrows-alt mr-2"></i>画像サイズ
+                        </label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="aspectRatio" value="1:1" class="sr-only" checked>
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">正方形</div>
+                                    <div class="text-xs text-gray-500">1:1</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="aspectRatio" value="4:3" class="sr-only">
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">横長</div>
+                                    <div class="text-xs text-gray-500">4:3</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="aspectRatio" value="3:4" class="sr-only">
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">縦長</div>
+                                    <div class="text-xs text-gray-500">3:4</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 生成枚数選択 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-images mr-2"></i>生成枚数
+                        </label>
+                        <div class="grid grid-cols-5 gap-2">
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="generateCount" value="1" class="sr-only" checked>
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">1枚</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="generateCount" value="2" class="sr-only">
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">2枚</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="generateCount" value="3" class="sr-only">
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">3枚</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="generateCount" value="4" class="sr-only">
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">4枚</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center justify-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="generateCount" value="5" class="sr-only">
+                                <div class="text-center">
+                                    <div class="text-sm font-medium">5枚</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 生成ボタン -->
+                    <button type="submit" 
+                            class="w-full py-4 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-magic mr-2"></i>
+                        <span id="generateBtnText">画像を生成する</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- プレビュー・結果表示 -->
+            <div class="bg-white rounded-lg shadow-sm border p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-eye text-indigo-600 mr-3"></i>
+                    プレビュー
+                </h2>
+
+                <!-- 結合されたプロンプトのプレビュー -->
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">生成に使用されるプロンプト</h3>
+                    <div id="combinedPromptPreview" class="bg-gray-50 p-4 rounded-lg border text-sm text-gray-600 min-h-24">
+                        商品テーマとイメージ詳細を入力すると、固定プロンプトと結合されたプロンプトがここに表示されます。
+                    </div>
+                </div>
+
+                <!-- 生成結果表示エリア -->
+                <div id="generationResult" class="hidden">
+                    <h3 class="text-sm font-medium text-gray-700 mb-3">生成された画像</h3>
+                    <div id="generatedImageContainer" class="border-2 border-dashed border-gray-300 rounded-lg p-8">
+                        <div id="loadingState" class="hidden text-center">
+                            <i class="fas fa-spinner fa-spin text-3xl text-indigo-600 mb-4"></i>
+                            <p class="text-gray-600">画像を生成中...</p>
+                            <div id="progressInfo" class="mt-2 text-sm text-gray-500"></div>
+                            
+                            <!-- プログレスバー -->
+                            <div class="mt-4 w-full bg-gray-200 rounded-full h-2">
+                                <div id="progressBar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div id="progressPercentage" class="mt-2 text-xs text-gray-500">0%</div>
+                            
+                            <!-- 生成ステータス -->
+                            <div id="generationStatus" class="mt-4 space-y-2">
+                                <!-- 動的に生成される -->
+                            </div>
+                        </div>
+                        <div id="imageResult" class="hidden">
+                            <div id="imageGrid" class="grid gap-4">
+                                <!-- 生成された画像がここに表示 -->
+                            </div>
+                            <div class="mt-4 flex justify-center space-x-3">
+                                <button id="downloadAllBtn" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>すべてダウンロード
+                                </button>
+                                <button id="saveHistoryBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-save mr-2"></i>履歴に保存
+                                </button>
+                                <button id="viewHistoryBtn" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors">
+                                    <i class="fas fa-history mr-2"></i>履歴を表示
+                                </button>
+                                <button id="generateProductInfoBtn" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors">
+                                    <i class="fas fa-magic mr-2"></i>商品情報を生成
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 追加プロンプト入力（生成後に表示） -->
+                    <div id="additionalPromptSection" class="hidden mt-6">
+                        <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                            <h4 class="font-semibold text-blue-900 mb-3 flex items-center">
+                                <i class="fas fa-plus-circle text-blue-600 mr-2"></i>
+                                追加修正・調整
+                            </h4>
+                            <div class="space-y-3">
+                                <textarea id="additionalPrompt" 
+                                          class="w-full px-3 py-2 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-20 resize-none"
+                                          placeholder="追加の指示や修正点を入力してください（例：もう少し明るく、背景をぼかして、など）"></textarea>
+                                <button id="refineBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-magic mr-2"></i>追加指示で再生成
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 著作権チェック結果 -->
+                    <div id="copyrightCheckResult" class="hidden mt-6">
+                        <div class="bg-gray-50 rounded-lg p-4 border">
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="text-lg font-semibold text-gray-900 flex items-center">
+                                    <i class="fas fa-shield-alt text-blue-600 mr-2"></i>
+                                    著作権・商用利用チェック結果
+                                </h4>
+                                <button id="recheckBtn" class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-redo mr-1"></i>再チェック
+                                </button>
+                            </div>
+                            
+                            <!-- 総合リスク判定 -->
+                            <div id="overallRisk" class="mb-4 p-4 rounded-lg">
+                                <!-- 動的に生成される -->
+                            </div>
+                            
+                            <!-- 詳細チェック項目 -->
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <!-- プロンプト分析 -->
+                                <div class="bg-white p-4 rounded-lg border">
+                                    <h5 class="font-medium text-gray-900 mb-3 flex items-center">
+                                        <i class="fas fa-search text-orange-600 mr-2"></i>
+                                        プロンプト分析
+                                    </h5>
+                                    <div id="promptAnalysis">
+                                        <!-- 分析結果が動的に表示 -->
+                                    </div>
+                                </div>
+                                
+                                <!-- 著作権リスク -->
+                                <div class="bg-white p-4 rounded-lg border">
+                                    <h5 class="font-medium text-gray-900 mb-3 flex items-center">
+                                        <i class="fas fa-copyright text-red-600 mr-2"></i>
+                                        著作権リスク
+                                    </h5>
+                                    <div id="copyrightRisk">
+                                        <!-- リスク評価が動的に表示 -->
+                                    </div>
+                                </div>
+                                
+                                <!-- 商標権リスク -->
+                                <div class="bg-white p-4 rounded-lg border">
+                                    <h5 class="font-medium text-gray-900 mb-3 flex items-center">
+                                        <i class="fas fa-trademark text-purple-600 mr-2"></i>
+                                        商標権リスク
+                                    </h5>
+                                    <div id="trademarkRisk">
+                                        <!-- 商標リスク評価が動的に表示 -->
+                                    </div>
+                                </div>
+                                
+                                <!-- 肖像権・パブリシティ権 -->
+                                <div class="bg-white p-4 rounded-lg border">
+                                    <h5 class="font-medium text-gray-900 mb-3 flex items-center">
+                                        <i class="fas fa-user-shield text-green-600 mr-2"></i>
+                                        肖像権・パブリシティ権
+                                    </h5>
+                                    <div id="personalityRisk">
+                                        <!-- 肖像権リスク評価が動的に表示 -->
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 推奨アクション -->
+                            <div id="recommendedActions" class="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                                <h5 class="font-medium text-blue-900 mb-2 flex items-center">
+                                    <i class="fas fa-lightbulb text-blue-600 mr-2"></i>
+                                    推奨アクション
+                                </h5>
+                                <div id="actionsList">
+                                    <!-- 推奨アクションが動的に表示 -->
+                                </div>
+                            </div>
+                            
+                            <!-- 法的免責事項（条件付き表示） -->
+                            <div id="legalDisclaimer" class="mt-4 p-3 bg-yellow-50 rounded border border-yellow-200 hidden">
+                                <p class="text-xs text-yellow-800">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                                    <strong>免責事項:</strong> このチェック結果は参考情報であり、法的な保証を提供するものではありません。商用利用前には専門家にご相談することを推奨します。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 初期状態の説明 -->
+                <div id="initialState" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500">
+                    <i class="fas fa-image text-4xl text-gray-400 mb-4"></i>
+                    <p>商品情報を入力して「画像を生成する」ボタンを押すと、<br>統一された世界観の商品画像が生成されます。</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 固定プロンプト編集モーダル -->
+    <div id="fixedPromptModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b">
+                    <h3 class="text-lg font-semibold text-gray-900">固定プロンプト設定</h3>
+                    <p class="text-sm text-gray-600 mt-1">全ての画像生成に適用される世界観・品質担保用のプロンプトを設定します</p>
+                </div>
+                <div class="p-6">
+                    <textarea id="fixedPromptInput" 
+                              class="w-full h-48 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                              placeholder="例: professional product photography, studio lighting, white background, high quality, commercial style, clean composition, sharp focus, 8k resolution"></textarea>
+                    <div class="mt-4 text-sm text-gray-600">
+                        <h4 class="font-medium mb-2">設定のコツ：</h4>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>品質を担保するキーワード（high quality, professional など）</li>
+                            <li>統一したい世界観（studio lighting, clean composition など）</li>
+                            <li>技術的な仕様（8k resolution, sharp focus など）</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="p-6 border-t flex justify-end space-x-3">
+                    <button id="cancelFixedPromptBtn" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">
+                        キャンセル
+                    </button>
+                    <button id="saveFixedPromptBtn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                        保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 履歴モーダル -->
+    <div id="historyModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b">
+                    <h3 class="text-lg font-semibold text-gray-900">生成履歴</h3>
+                    <p class="text-sm text-gray-600 mt-1">過去に生成した画像の履歴を確認できます</p>
+                </div>
+                <div class="p-6">
+                    <div id="historyList" class="space-y-4">
+                        <!-- 履歴アイテムが動的に追加される -->
+                    </div>
+                </div>
+                <div class="p-6 border-t flex justify-end">
+                    <button id="closeHistoryBtn" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                        閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 法的ガイドラインモーダル -->
+    <div id="legalGuideModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b">
+                    <h3 class="text-lg font-semibold text-gray-900">日本におけるAI生成画像の法的ガイドライン</h3>
+                    <p class="text-sm text-gray-600 mt-1">商用利用時の法的留意点と対策</p>
+                </div>
+                <div class="p-6 space-y-6">
+                    <!-- 著作権法 -->
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                        <h4 class="font-semibold text-blue-900 mb-3 flex items-center">
+                            <i class="fas fa-copyright text-blue-600 mr-2"></i>
+                            著作権法上の取り扱い
+                        </h4>
+                        <div class="space-y-3 text-sm text-blue-800">
+                            <div>
+                                <strong>基本原則:</strong> 日本の著作権法では、著作物は「人間の思想又は感情を創作的に表現したもの」と定義されています。
+                            </div>
+                            <div>
+                                <strong>AI生成物の扱い:</strong> AIが自律的に生成した画像は、原則として著作物に該当せず、著作権は発生しません。
+                            </div>
+                            <div>
+                                <strong>人間の創作的関与:</strong> プロンプトの工夫、生成過程での選択・編集により人間の創作性が認められる場合は、著作物となる可能性があります。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 商標権 -->
+                    <div class="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                        <h4 class="font-semibold text-purple-900 mb-3 flex items-center">
+                            <i class="fas fa-trademark text-purple-600 mr-2"></i>
+                            商標権の注意点
+                        </h4>
+                        <div class="space-y-3 text-sm text-purple-800">
+                            <div>
+                                <strong>商標の無断使用禁止:</strong> 既存の商標やロゴと類似する画像の商用利用は侵害となる可能性があります。
+                            </div>
+                            <div>
+                                <strong>業務分野の考慮:</strong> 同じ商品・サービス分野での類似商標使用は特にリスクが高くなります。
+                            </div>
+                            <div>
+                                <strong>推奨対策:</strong> 商標データベースでの事前確認、一般的でない固有名詞の使用避ける。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 肖像権・パブリシティ権 -->
+                    <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                        <h4 class="font-semibold text-green-900 mb-3 flex items-center">
+                            <i class="fas fa-user-shield text-green-600 mr-2"></i>
+                            肖像権・パブリシティ権
+                        </h4>
+                        <div class="space-y-3 text-sm text-green-800">
+                            <div>
+                                <strong>実在人物の保護:</strong> 実在する人物の肖像や特徴を無断で商用利用することは違法です。
+                            </div>
+                            <div>
+                                <strong>有名人のリスク:</strong> 著名人の場合、パブリシティ権侵害のリスクが特に高くなります。
+                            </div>
+                            <div>
+                                <strong>対策:</strong> 実在人物を特定できる要素を避け、架空のキャラクター設定を使用。
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 実践的な対策 -->
+                    <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <h4 class="font-semibold text-yellow-900 mb-3 flex items-center">
+                            <i class="fas fa-shield-alt text-yellow-600 mr-2"></i>
+                            実践的な法的リスク対策
+                        </h4>
+                        <div class="space-y-2 text-sm text-yellow-800">
+                            <div class="flex items-start">
+                                <span class="font-medium mr-2">1.</span>
+                                <div><strong>オリジナリティの確保:</strong> 既存作品の模倣を避け、独自の表現を心がける</div>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="font-medium mr-2">2.</span>
+                                <div><strong>プロンプトの記録:</strong> 創作過程の証拠として詳細な記録を保持</div>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="font-medium mr-2">3.</span>
+                                <div><strong>専門家への相談:</strong> 重要な商用利用前には弁護士・弁理士に相談</div>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="font-medium mr-2">4.</span>
+                                <div><strong>保険の検討:</strong> 知的財産権侵害に対する保険加入を検討</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 免責事項 -->
+                    <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                        <h4 class="font-semibold text-red-900 mb-2 flex items-center">
+                            <i class="fas fa-exclamation-triangle text-red-600 mr-2"></i>
+                            重要な免責事項
+                        </h4>
+                        <p class="text-sm text-red-800">
+                            このガイドラインは一般的な情報提供を目的としており、具体的な法的アドバイスではありません。
+                            実際の商用利用においては、必ず知的財産権の専門家にご相談ください。
+                            法的判断は個別のケースによって異なり、本システムの判定結果に法的保証はありません。
+                        </p>
+                    </div>
+                </div>
+                <div class="p-6 border-t flex justify-end">
+                    <button id="closeLegalGuideBtn" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                        閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 創作性キーワードヘルプモーダル -->
+    <div id="creativityHelpModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b">
+                    <h3 class="text-lg font-semibold text-gray-900">創作性を示すキーワードガイド</h3>
+                    <p class="text-sm text-gray-600 mt-1">著作権保護のために人間の創作意図を明確にしましょう</p>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                        <h4 class="font-semibold text-blue-900 mb-2">なぜ創作性キーワードが必要？</h4>
+                        <p class="text-sm text-blue-800">
+                            日本の著作権法では、AI が自動生成した画像は著作物として認められません。
+                            人間の「創作意図」や「個性」が表現に反映されていることを示すキーワードを含めることで、
+                            法的保護を受けられる可能性が高まります。
+                        </p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-green-50 p-3 rounded border border-green-200">
+                            <h5 class="font-medium text-green-900 mb-2">🎨 創作意図を示す言葉</h5>
+                            <div class="text-sm text-green-800 space-y-1">
+                                <div>• オリジナルな、独自の</div>
+                                <div>• カスタムデザインの</div>
+                                <div>• こだわりの、特別な</div>
+                                <div>• 考案した、工夫した</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-purple-50 p-3 rounded border border-purple-200">
+                            <h5 class="font-medium text-purple-900 mb-2">🎭 芸術的表現</h5>
+                            <div class="text-sm text-purple-800 space-y-1">
+                                <div>• アーティスティックな</div>
+                                <div>• 抽象的な、概念的な</div>
+                                <div>• スタイライズした</div>
+                                <div>• 表現豊かな</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-orange-50 p-3 rounded border border-orange-200">
+                            <h5 class="font-medium text-orange-900 mb-2">🎯 意図的選択</h5>
+                            <div class="text-sm text-orange-800 space-y-1">
+                                <div>• 意図的な、目的のある</div>
+                                <div>• 熟考した、思慮深い</div>
+                                <div>• キュレーションした</div>
+                                <div>• 解釈した、変換した</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-red-50 p-3 rounded border border-red-200">
+                            <h5 class="font-medium text-red-900 mb-2">✨ 個性・独創性</h5>
+                            <div class="text-sm text-red-800 space-y-1">
+                                <div>• ユニークな、独特な</div>
+                                <div>• パーソナライズした</div>
+                                <div>• シグネチャースタイル</div>
+                                <div>• オンリーワンの</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 p-4 rounded border border-yellow-200">
+                        <h4 class="font-semibold text-yellow-900 mb-2">💡 実際の使用例</h4>
+                        <div class="space-y-3 text-sm text-yellow-800">
+                            <div>
+                                <strong>❌ 創作性が不明:</strong><br>
+                                「青いドレス、シンプルなデザイン」
+                            </div>
+                            <div>
+                                <strong>✅ 創作性が明確:</strong><br>
+                                「独自にデザインした青いドレス、オリジナルのアーティスティックなシルエット、こだわりのカスタム仕上げ」
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 border-t flex justify-end">
+                    <button id="closeCreativityHelpBtn" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                        閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

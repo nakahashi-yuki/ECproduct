@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理者ダッシュボード - EC商品画像生成システム</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+        .chart-period-btn {
+            transition: all 0.2s ease;
+        }
+        .chart-period-btn.active {
+            background-color: #3B82F6;
+            color: white;
+        }
+        .chart-period-btn:not(.active) {
+            background-color: #F3F4F6;
+            color: #6B7280;
+        }
+        .chart-period-btn:not(.active):hover {
+            background-color: #E5E7EB;
+        }
+        .detailed-tab-btn.active {
+            border-color: #3B82F6 !important;
+            color: #3B82F6 !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- ヘッダー -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-cog text-2xl text-red-600"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">管理者ダッシュボード</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>メイン画面に戻る</span>
+                    </a>
+                    <div class="flex items-center space-x-2 text-gray-600">
+                        <i class="fas fa-user-shield"></i>
+                        <span id="adminUserName">管理者</span>
+                    </div>
+                    <button id="logoutBtn" class="flex items-center space-x-2 px-4 py-2 text-red-600 hover:text-red-800 transition-colors">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>ログアウト</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- 統計ダッシュボード -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-50">
+                        <i class="fas fa-users text-blue-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">総ユーザー数</p>
+                        <p id="totalUsers" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-50">
+                        <i class="fas fa-store text-green-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">総店舗数</p>
+                        <p id="totalStores" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-purple-50">
+                        <i class="fas fa-key text-purple-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">権限設定数</p>
+                        <p id="totalPermissions" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-yellow-50">
+                        <i class="fas fa-images text-yellow-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">今月の生成数</p>
+                        <p id="monthlyGenerations" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- タブナビゲーション -->
+        <div class="bg-white rounded-lg shadow-sm border mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6">
+                    <button id="usersTab" class="py-4 px-1 border-b-2 border-blue-500 font-medium text-sm text-blue-600 whitespace-nowrap">
+                        <i class="fas fa-users mr-2"></i>ユーザー管理
+                    </button>
+                    <button id="storesTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-store mr-2"></i>店舗管理
+                    </button>
+                    <button id="permissionsTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-key mr-2"></i>権限管理
+                    </button>
+                    <button id="systemTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-chart-bar mr-2"></i>システム統計
+                    </button>
+                    <button id="apiTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-cogs mr-2"></i>API設定
+                    </button>
+                </nav>
+            </div>
+
+            <!-- ユーザー管理タブ -->
+            <div id="usersPanel" class="p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-lg font-semibold text-gray-900">ユーザー管理</h2>
+                    <button id="addUserBtn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>新規ユーザー作成
+                    </button>
+                </div>
+
+                <!-- 検索・フィルター -->
+                <div class="flex items-center space-x-4 mb-6">
+                    <div class="flex-1">
+                        <input type="text" id="userSearch" placeholder="ユーザー名・メールアドレスで検索..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <select id="roleFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">全ロール</option>
+                        <option value="admin">管理者</option>
+                        <option value="manager">マネージャー</option>
+                        <option value="user">一般ユーザー</option>
+                    </select>
+                    <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">全ステータス</option>
+                        <option value="active">有効</option>
+                        <option value="inactive">無効</option>
+                    </select>
+                </div>
+
+                <!-- ユーザー一覧テーブル -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ユーザー</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ロール</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ステータス</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">最終ログイン</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">アクション</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- 動的に生成される -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 店舗管理タブ -->
+            <div id="storesPanel" class="p-6 hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-lg font-semibold text-gray-900">店舗管理</h2>
+                    <button id="addStoreBtn" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>新規店舗作成
+                    </button>
+                </div>
+
+                <!-- 店舗一覧 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div id="storesGrid">
+                        <!-- 動的に生成される -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 権限管理タブ -->
+            <div id="permissionsPanel" class="p-6 hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-lg font-semibold text-gray-900">権限管理マトリックス</h2>
+                    <button id="refreshPermissionsBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-sync mr-2"></i>更新
+                    </button>
+                </div>
+
+                <!-- 権限マトリックス -->
+                <div class="overflow-x-auto">
+                    <div id="permissionsMatrix">
+                        <!-- 動的に生成される -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- システム統計タブ -->
+            <div id="systemPanel" class="p-6 hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-lg font-semibold text-gray-900">システム統計・ダッシュボード</h2>
+                    <div class="flex items-center space-x-3">
+                        <select id="statsDateRange" class="px-3 py-2 border border-gray-300 rounded text-sm">
+                            <option value="today">今日</option>
+                            <option value="week">今週</option>
+                            <option value="month" selected>今月</option>
+                            <option value="quarter">四半期</option>
+                            <option value="year">今年</option>
+                        </select>
+                        <button id="refreshStatsBtn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-sync mr-2"></i>更新
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI サマリーカード -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-lg text-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-blue-100 text-sm">総ダウンロード数</p>
+                                <p id="totalDownloads" class="text-3xl font-bold">0</p>
+                                <p id="downloadsTrend" class="text-xs text-blue-100 mt-1">前年比: --</p>
+                            </div>
+                            <i class="fas fa-download text-3xl text-blue-200"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-green-500 to-green-600 p-6 rounded-lg text-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-green-100 text-sm">アクティブユーザー</p>
+                                <p id="activeUsers" class="text-3xl font-bold">0</p>
+                                <p id="activeUsersTrend" class="text-xs text-green-100 mt-1">前月比: --</p>
+                            </div>
+                            <i class="fas fa-users text-3xl text-green-200"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-purple-500 to-purple-600 p-6 rounded-lg text-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-purple-100 text-sm">日平均DWL数</p>
+                                <p id="avgDailyDownloads" class="text-3xl font-bold">0</p>
+                                <p id="avgDailyTrend" class="text-xs text-purple-100 mt-1">前月比: --</p>
+                            </div>
+                            <i class="fas fa-chart-line text-3xl text-purple-200"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-orange-500 to-orange-600 p-6 rounded-lg text-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-orange-100 text-sm">稼働時間/日</p>
+                                <p id="avgWorkingHours" class="text-3xl font-bold">0h</p>
+                                <p id="workingHoursTrend" class="text-xs text-orange-100 mt-1">前月比: --</p>
+                            </div>
+                            <i class="fas fa-clock text-3xl text-orange-200"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- チャートエリア -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- DWL数推移チャート -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-medium text-gray-900">ダウンロード数推移</h3>
+                            <div class="flex items-center space-x-2">
+                                <button class="chart-period-btn active px-2 py-1 text-xs rounded" data-period="daily">日別</button>
+                                <button class="chart-period-btn px-2 py-1 text-xs rounded" data-period="monthly">月別</button>
+                                <button class="chart-period-btn px-2 py-1 text-xs rounded" data-period="yearly">年別</button>
+                            </div>
+                        </div>
+                        <div id="downloadsChart" class="h-64" style="height: 300px;"></div>
+                    </div>
+
+                    <!-- ユーザー活動チャート -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">ユーザー活動統計</h3>
+                        <div id="userActivityChart" class="h-64" style="height: 300px;"></div>
+                    </div>
+                </div>
+
+                <!-- 詳細統計テーブル -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- トップユーザー -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">トップユーザー（DWL数）</h3>
+                        <div class="overflow-hidden">
+                            <table class="min-w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ユーザー</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">DWL数</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">稼働時間</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="topUsersTable" class="divide-y divide-gray-200">
+                                    <!-- 動的に生成される -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 店舗別統計 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">店舗別DWL統計</h3>   
+                        <div class="overflow-hidden">
+                            <table class="min-w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">店舗</th>
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">DWL数</th>  
+                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">アクティブ率</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="storesStatsTable" class="divide-y divide-gray-200">
+                                    <!-- 動的に生成される -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 詳細統計モーダルトリガー -->
+                <div class="mt-6 flex justify-center">
+                    <button id="detailedStatsBtn" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                        <i class="fas fa-chart-bar mr-2"></i>詳細レポートを表示
+                    </button>
+                </div>
+            </div>
+
+            <!-- API設定タブ -->
+            <div id="apiPanel" class="p-6 hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-lg font-semibold text-gray-900">AI API設定</h2>
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-center space-x-2">
+                            <div id="apiStatus" class="w-3 h-3 rounded-full bg-gray-400"></div>
+                            <span id="apiStatusText" class="text-sm text-gray-600">未設定</span>
+                        </div>
+                        <button id="testApiBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-flask mr-2"></i>接続テスト
+                        </button>
+                    </div>
+                </div>
+
+                <!-- API設定カード -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- OpenAI設定 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-robot text-green-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-medium text-gray-900">OpenAI DALL-E 3</h3>
+                                    <p class="text-sm text-gray-500">画像生成メインAPI</p>
+                                </div>
+                            </div>
+                            <div id="openaiStatus" class="flex items-center space-x-2">
+                                <div class="w-2 h-2 rounded-full bg-gray-400"></div>
+                                <span class="text-xs text-gray-500">未設定</span>
+                            </div>
+                        </div>
+
+                        <form id="openaiApiForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="fas fa-key mr-2"></i>APIキー
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="openaiApiKey" 
+                                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                                           placeholder="sk-...">
+                                    <button type="button" id="toggleOpenaiKey" class="absolute right-3 top-3 text-gray-400 hover:text-gray-600">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    OpenAI Platform (<a href="https://platform.openai.com/api-keys" target="_blank" class="text-blue-500 underline">取得はこちら</a>)
+                                </p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">画像生成モデル</label>
+                                <select id="openaiModel" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                                    <option value="dall-e-3">DALL-E 3 (推奨)</option>
+                                    <option value="dall-e-2">DALL-E 2</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">品質</label>
+                                    <select id="openaiQuality" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                                        <option value="hd">HD (高品質)</option>
+                                        <option value="standard">標準</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">スタイル</label>
+                                    <select id="openaiStyle" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                                        <option value="natural">自然</option>
+                                        <option value="vivid">鮮やか</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center">
+                                <input type="checkbox" id="openaiEnabled" class="rounded border-gray-300 text-green-600 focus:ring-green-500">
+                                <label for="openaiEnabled" class="ml-2 text-sm text-gray-700">この設定を有効にする</label>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- AIMLAPI設定 -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-brain text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-medium text-gray-900">AIMLAPI</h3>
+                                    <p class="text-sm text-gray-500">多様なAIモデルAPI</p>
+                                </div>
+                            </div>
+                            <div id="aimlapiStatus" class="flex items-center space-x-2">
+                                <div class="w-2 h-2 rounded-full bg-gray-400"></div>
+                                <span class="text-xs text-gray-500">未設定</span>
+                            </div>
+                        </div>
+
+                        <form id="aimlapiForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="fas fa-key mr-2"></i>APIキー
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="aimlapiApiKey" 
+                                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                           placeholder="aiml-...">
+                                    <button type="button" id="toggleAimlapiKey" class="absolute right-3 top-3 text-gray-400 hover:text-gray-600">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    AIMLAPI (<a href="https://aimlapi.com/app/keys" target="_blank" class="text-blue-500 underline">取得はこちら</a>)
+                                </p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">画像生成モデル</label>
+                                <select id="aimlapiModel" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="dall-e-3">DALL-E 3</option>
+                                    <option value="dall-e-2">DALL-E 2</option>
+                                    <option value="stable-diffusion-xl">Stable Diffusion XL</option>
+                                    <option value="midjourney">Midjourney</option>
+                                    <option value="flux-pro">Flux Pro</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">画像サイズ</label>
+                                    <select id="aimlapiSize" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="1024x1024">1024x1024 (正方形)</option>
+                                        <option value="1024x1792">1024x1792 (縦長)</option>
+                                        <option value="1792x1024">1792x1024 (横長)</option>
+                                        <option value="512x512">512x512 (小)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">品質</label>
+                                    <select id="aimlapiQuality" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="hd">HD (高品質)</option>
+                                        <option value="standard">標準</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">生成枚数</label>
+                                <select id="aimlapiCount" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="1">1枚</option>
+                                    <option value="2">2枚</option>
+                                    <option value="4">4枚</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center">
+                                <input type="checkbox" id="aimlapiEnabled" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                <label for="aimlapiEnabled" class="ml-2 text-sm text-gray-700">この設定を有効にする</label>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 設定保存ボタン -->
+                <div class="mt-8 flex justify-between items-center">
+                    <div class="text-sm text-gray-600">
+                        <i class="fas fa-shield-alt text-green-600 mr-2"></i>
+                        APIキーは暗号化して安全に保存されます
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="resetApiBtn" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">
+                            <i class="fas fa-undo mr-2"></i>リセット
+                        </button>
+                        <button id="saveApiBtn" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-save mr-2"></i>設定を保存
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 使用量統計 -->
+                <div class="mt-8 bg-blue-50 p-6 rounded-lg border border-blue-200">
+                    <h3 class="text-lg font-medium text-blue-900 mb-4">API使用統計</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-lg">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">今月の生成数</p>
+                                    <p id="monthlyGenerations" class="text-2xl font-bold text-blue-600">0</p>
+                                </div>
+                                <i class="fas fa-image text-blue-400 text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">推定コスト</p>
+                                    <p id="estimatedCost" class="text-2xl font-bold text-green-600">$0.00</p>
+                                </div>
+                                <i class="fas fa-dollar-sign text-green-400 text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">成功率</p>
+                                    <p id="successRate" class="text-2xl font-bold text-purple-600">100%</p>
+                                </div>
+                                <i class="fas fa-check-circle text-purple-400 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ユーザー作成/編集モーダル -->
+    <div id="userModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+                <div class="p-6 border-b">
+                    <h3 id="userModalTitle" class="text-lg font-semibold text-gray-900">新規ユーザー作成</h3>
+                </div>
+                <form id="userForm" class="p-6 space-y-4">
+                    <input type="hidden" id="editUserId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ユーザー名</label>
+                        <input type="text" id="username" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">メールアドレス</label>
+                        <input type="email" id="email" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">パスワード</label>
+                        <input type="password" id="password" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <p class="text-xs text-gray-500 mt-1">編集時は空欄でパスワード変更なし</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ロール</label>
+                        <select id="role" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="user">一般ユーザー</option>
+                            <option value="manager">マネージャー</option>
+                            <option value="admin">管理者</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="isActive" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <label for="isActive" class="ml-2 text-sm text-gray-700">アカウントを有効にする</label>
+                    </div>
+                </form>
+                <div class="p-6 border-t flex justify-end space-x-3">
+                    <button id="cancelUserBtn" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">
+                        キャンセル
+                    </button>
+                    <button id="saveUserBtn" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 店舗作成/編集モーダル -->
+    <div id="storeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b">
+                    <h3 id="storeModalTitle" class="text-lg font-semibold text-gray-900">新規店舗作成</h3>
+                </div>
+                <form id="storeForm" class="p-6 space-y-4">
+                    <input type="hidden" id="editStoreId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">店舗名</label>
+                        <input type="text" id="storeName" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">店舗説明</label>
+                        <textarea id="storeDescription" rows="3"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ブランドスタイル</label>
+                        <select id="brandStyle"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                            <option value="luxury_fashion">ラグジュアリーファッション</option>
+                            <option value="minimalist_lifestyle">ミニマルライフスタイル</option>
+                            <option value="tech_modern">テックモダン</option>
+                            <option value="casual_street">カジュアルストリート</option>
+                            <option value="vintage_classic">ヴィンテージクラシック</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">固定プロンプト</label>
+                        <textarea id="fixedPrompt" rows="4" placeholder="この店舗の統一世界観を表現する固定プロンプトを入力..."
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">例: high-end fashion photography, luxury brand style, elegant composition</p>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="storeIsActive" class="rounded border-gray-300 text-green-600 focus:ring-green-500">
+                        <label for="storeIsActive" class="ml-2 text-sm text-gray-700">店舗を有効にする</label>
+                    </div>
+                </form>
+                <div class="p-6 border-t flex justify-end space-x-3">
+                    <button id="cancelStoreBtn" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">
+                        キャンセル
+                    </button>
+                    <button id="saveStoreBtn" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知エリア -->
+    <div id="notifications" class="fixed top-4 right-4 space-y-2 z-50"></div>
+
+    <!-- 詳細統計レポートモーダル -->
+    <div id="detailedStatsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-gray-900">詳細統計レポート</h3>
+                        <button id="closeDetailedStatsBtn" class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="p-6">
+                    <!-- 期間選択 -->
+                    <div class="flex items-center space-x-4 mb-6">
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm font-medium text-gray-700">期間:</label>
+                            <input type="date" id="startDate" class="px-3 py-2 border border-gray-300 rounded text-sm">
+                            <span class="text-gray-500">〜</span>
+                            <input type="date" id="endDate" class="px-3 py-2 border border-gray-300 rounded text-sm">
+                        </div>
+                        <button id="generateReportBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
+                            <i class="fas fa-chart-bar mr-1"></i>レポート生成
+                        </button>
+                        <button id="exportReportBtn" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 text-sm">
+                            <i class="fas fa-file-excel mr-1"></i>CSVエクスポート
+                        </button>
+                    </div>
+
+                    <!-- タブ選択 -->
+                    <div class="border-b border-gray-200 mb-6">
+                        <nav class="-mb-px flex space-x-8">
+                            <button class="detailed-tab-btn active py-2 px-1 border-b-2 border-blue-500 font-medium text-sm text-blue-600" data-tab="overview">
+                                概要
+                            </button>
+                            <button class="detailed-tab-btn py-2 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700" data-tab="users">
+                                ユーザー詳細
+                            </button>
+                            <button class="detailed-tab-btn py-2 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700" data-tab="stores">
+                                店舗詳細
+                            </button>
+                            <button class="detailed-tab-btn py-2 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700" data-tab="trends">
+                                トレンド分析
+                            </button>
+                        </nav>
+                    </div>
+
+                    <!-- 概要タブ -->
+                    <div id="overviewPanel" class="detailed-tab-panel">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <h4 class="font-medium text-blue-900">総DWL数</h4>
+                                <p id="reportTotalDwl" class="text-2xl font-bold text-blue-600">0</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h4 class="font-medium text-green-900">総稼働時間</h4>
+                                <p id="reportTotalHours" class="text-2xl font-bold text-green-600">0h</p>
+                            </div>
+                            <div class="bg-purple-50 p-4 rounded-lg">
+                                <h4 class="font-medium text-purple-900">効率指標</h4>
+                                <p id="reportEfficiency" class="text-2xl font-bold text-purple-600">0 DWL/h</p>
+                            </div>
+                        </div>
+                        <div id="overviewChart" class="h-64" style="height: 400px;"></div>
+                    </div>
+
+                    <!-- ユーザー詳細タブ -->
+                    <div id="usersPanel" class="detailed-tab-panel hidden">
+                        <div id="userDetailedChart" class="h-64 mb-6" style="height: 300px;"></div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ユーザー</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">DWL数</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">稼働時間</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">効率</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">最終活動</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="userDetailedTable" class="bg-white divide-y divide-gray-200">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 店舗詳細タブ -->
+                    <div id="storesPanel" class="detailed-tab-panel hidden">
+                        <div id="storeDetailedChart" class="h-64 mb-6" style="height: 300px;"></div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">店舗</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">DWL数</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">利用ユーザー</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">平均効率</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">最大活動日</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="storeDetailedTable" class="bg-white divide-y divide-gray-200">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- トレンド分析タブ -->
+                    <div id="trendsPanel" class="detailed-tab-panel hidden">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-medium text-gray-900 mb-4">前年比較</h4>
+                                <div id="yearComparisonChart" class="h-64" style="height: 300px;"></div>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900 mb-4">月別トレンド</h4>
+                                <div id="monthlyTrendChart" class="h-64" style="height: 300px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

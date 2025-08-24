@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>タブ切り替えテスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">タブ切り替えテスト</h1>
+        
+        <!-- タブナビゲーション -->
+        <div class="bg-white rounded-lg shadow-sm border mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6">
+                    <button id="usersTab" class="py-4 px-1 border-b-2 border-blue-500 font-medium text-sm text-blue-600 whitespace-nowrap">
+                        <i class="fas fa-users mr-2"></i>ユーザー管理
+                    </button>
+                    <button id="storesTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-store mr-2"></i>店舗管理
+                    </button>
+                    <button id="permissionsTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-key mr-2"></i>権限管理
+                    </button>
+                    <button id="systemTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-chart-bar mr-2"></i>システム統計
+                    </button>
+                    <button id="apiTab" class="py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap">
+                        <i class="fas fa-cogs mr-2"></i>API設定
+                    </button>
+                </nav>
+            </div>
+
+            <!-- ユーザー管理タブ -->
+            <div id="usersPanel" class="p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">ユーザー管理</h2>
+                <p class="text-gray-600">ユーザー管理パネルが表示されています。</p>
+            </div>
+
+            <!-- 店舗管理タブ -->
+            <div id="storesPanel" class="p-6 hidden">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">店舗管理</h2>
+                <p class="text-gray-600">店舗管理パネルが表示されています。</p>
+            </div>
+
+            <!-- 権限管理タブ -->
+            <div id="permissionsPanel" class="p-6 hidden">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">権限管理</h2>
+                <p class="text-gray-600">権限管理パネルが表示されています。</p>
+            </div>
+
+            <!-- システム統計タブ -->
+            <div id="systemPanel" class="p-6 hidden">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">システム統計</h2>
+                <p class="text-gray-600">システム統計パネルが表示されています。</p>
+            </div>
+
+            <!-- API設定タブ -->
+            <div id="apiPanel" class="p-6 hidden">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">API設定</h2>
+                <p class="text-gray-600">API設定パネルが表示されています。</p>
+            </div>
+        </div>
+
+        <!-- デバッグ情報 -->
+        <div class="bg-white rounded-lg shadow-sm border p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">デバッグ情報</h3>
+            <div id="debugInfo" class="text-sm text-gray-600">
+                <!-- デバッグ情報がここに表示されます -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class TabManager {
+            constructor() {
+                this.currentTab = 'users';
+                this.setupTabs();
+            }
+
+            setupTabs() {
+                // タブボタンのイベントリスナー
+                document.getElementById('usersTab').addEventListener('click', () => this.switchTab('users'));
+                document.getElementById('storesTab').addEventListener('click', () => this.switchTab('stores'));
+                document.getElementById('permissionsTab').addEventListener('click', () => this.switchTab('permissions'));
+                document.getElementById('systemTab').addEventListener('click', () => this.switchTab('system'));
+                document.getElementById('apiTab').addEventListener('click', () => this.switchTab('api'));
+
+                // 初期タブを設定
+                this.switchTab('users');
+            }
+
+            switchTab(tabName) {
+                console.log('タブ切り替え:', tabName);
+                
+                try {
+                    // 全タブを非アクティブに
+                    const tabs = ['usersTab', 'storesTab', 'permissionsTab', 'systemTab', 'apiTab'];
+                    const panels = ['usersPanel', 'storesPanel', 'permissionsPanel', 'systemPanel', 'apiPanel'];
+
+                    tabs.forEach(tab => {
+                        const element = document.getElementById(tab);
+                        if (element) {
+                            element.classList.remove('border-blue-500', 'text-blue-600');
+                            element.classList.add('border-transparent', 'text-gray-500');
+                        } else {
+                            console.error('タブ要素が見つかりません:', tab);
+                        }
+                    });
+
+                    panels.forEach(panel => {
+                        const element = document.getElementById(panel);
+                        if (element) {
+                            element.classList.add('hidden');
+                        } else {
+                            console.error('パネル要素が見つかりません:', panel);
+                        }
+                    });
+
+                    // アクティブタブを設定
+                    const activeTab = document.getElementById(`${tabName}Tab`);
+                    const activePanel = document.getElementById(`${tabName}Panel`);
+
+                    if (!activeTab) {
+                        console.error('アクティブタブが見つかりません:', `${tabName}Tab`);
+                        return;
+                    }
+                    if (!activePanel) {
+                        console.error('アクティブパネルが見つかりません:', `${tabName}Panel`);
+                        return;
+                    }
+
+                    activeTab.classList.remove('border-transparent', 'text-gray-500');
+                    activeTab.classList.add('border-blue-500', 'text-blue-600');
+                    activePanel.classList.remove('hidden');
+
+                    this.currentTab = tabName;
+                    
+                    // デバッグ情報を更新
+                    this.updateDebugInfo();
+                    
+                } catch (error) {
+                    console.error('タブ切り替えエラー:', error);
+                }
+            }
+
+            updateDebugInfo() {
+                const debugInfo = document.getElementById('debugInfo');
+                const currentTime = new Date().toLocaleTimeString();
+                
+                debugInfo.innerHTML = `
+                    <div class="space-y-2">
+                        <div><strong>現在のタブ:</strong> ${this.currentTab}</div>
+                        <div><strong>切り替え時刻:</strong> ${currentTime}</div>
+                        <div><strong>タブ要素:</strong></div>
+                        <ul class="ml-4 space-y-1">
+                            <li>usersTab: ${document.getElementById('usersTab') ? '✓' : '✗'}</li>
+                            <li>storesTab: ${document.getElementById('storesTab') ? '✓' : '✗'}</li>
+                            <li>permissionsTab: ${document.getElementById('permissionsTab') ? '✓' : '✗'}</li>
+                            <li>systemTab: ${document.getElementById('systemTab') ? '✓' : '✗'}</li>
+                            <li>apiTab: ${document.getElementById('apiTab') ? '✓' : '✗'}</li>
+                        </ul>
+                        <div><strong>パネル要素:</strong></div>
+                        <ul class="ml-4 space-y-1">
+                            <li>usersPanel: ${document.getElementById('usersPanel') ? '✓' : '✗'}</li>
+                            <li>storesPanel: ${document.getElementById('storesPanel') ? '✓' : '✗'}</li>
+                            <li>permissionsPanel: ${document.getElementById('permissionsPanel') ? '✓' : '✗'}</li>
+                            <li>systemPanel: ${document.getElementById('systemPanel') ? '✓' : '✗'}</li>
+                            <li>apiPanel: ${document.getElementById('apiPanel') ? '✓' : '✗'}</li>
+                        </ul>
+                    </div>
+                `;
+            }
+        }
+
+        // ページ読み込み時にタブマネージャーを初期化
+        document.addEventListener('DOMContentLoaded', () => {
+            window.tabManager = new TabManager();
+        });
+    </script>
+</body>
+</html> 
